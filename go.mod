@@ -1,5 +1,5 @@
-module github.com/libdns/template
+module github.com/libdns/noderings
 
 go 1.18
 
-require github.com/libdns/libdns v1.0.0
+require github.com/libdns/libdns v1.1.1
