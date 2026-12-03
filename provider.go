@@ -19,7 +19,7 @@ type Client interface {
 type Provider struct {
 	// ApiToken used for authentication can be generated here:
 	// https://hpanel.hostinger.com/api
-	ApiToken string
+	ApiToken string `json:"api_token"`
 
 	// BaseURI is the base URI used for API calls.
 	// Default: https://developers.hostinger.com/api/
