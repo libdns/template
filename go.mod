@@ -1,5 +1,10 @@
-module github.com/libdns/template
+module github.com/libdns/hostinger
 
-go 1.18
+go 1.25.6
 
-require github.com/libdns/libdns v1.0.0
+require (
+	github.com/libdns/libdns v1.1.1
+	github.com/pbergman/provider v1.1.1
+)
+
+replace github.com/libdns/hostingerd => ../hostinger
