@@ -9,16 +9,21 @@ type transport struct {
 	config Config
 }
 
-func (t *transport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *transport) RoundTrip(original *http.Request) (*http.Response, error) {
+
+	var request = original.Clone(original.Context())
 
 	if uri := t.config.GetBaseUri(); uri != nil {
-		req.URL = uri.ResolveReference(req.URL)
+		request.URL = uri.ResolveReference(request.URL)
 	}
 
-	req.Header.Set("authorization", "Bearer "+t.config.GetApiToken())
-	req.Header.Set("accept", "*/*")
-	req.Header.Set("user-agent", "libdns/hostinger 0.0")
-	req.Header.Set("content-type", "application/json")
+	request.Header.Set("authorization", "Bearer "+t.config.GetApiToken())
+	request.Header.Set("accept", "*/*")
+	request.Header.Set("content-type", "application/json")
 
-	return t.RoundTripper.RoundTrip(req)
+	if ua := t.config.GetUserAgent(); ua != "" {
+		request.Header.Set("user-agent", ua)
+	}
+
+	return t.RoundTripper.RoundTrip(request)
 }

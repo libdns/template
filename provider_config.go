@@ -16,3 +16,7 @@ func (c *Provider) GetBaseUri() *url.URL {
 func (c *Provider) GetApiToken() string {
 	return c.ApiToken
 }
+
+func (c *Provider) GetUserAgent() string {
+	return c.UserAgent
+}

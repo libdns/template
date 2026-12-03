@@ -21,5 +21,13 @@ func TestProvider(t *testing.T) {
 		}
 	}
 
-	test.RunProviderTests(t, handler, test.TestAll)
+	var mode = test.TestAll
+
+	if _, ok := os.LookupEnv("TEST_MODE"); ok {
+		if x, ok := strconv.Atoi(os.Getenv("TEST_MODE")); ok == nil {
+			mode = test.TestMode(x)
+		}
+	}
+
+	test.RunProviderTests(t, handler, mode)
 }

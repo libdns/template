@@ -18,16 +18,18 @@ func NewClient(config Config) ApiClient {
 		buf: NewBufPool(),
 	}
 
-	var transporter http.RoundTripper = &transport{
-		RoundTripper: http.DefaultTransport,
-		config:       config,
-	}
+	var transporter http.RoundTripper = http.DefaultTransport
 
 	if v, ok := config.(provider.DebugConfig); ok {
 		transporter = &provider.DebugTransport{
 			RoundTripper: transporter,
 			Config:       v,
 		}
+	}
+
+	transporter = &transport{
+		RoundTripper: transporter,
+		config:       config,
 	}
 
 	object.client = &http.Client{

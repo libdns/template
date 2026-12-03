@@ -20,17 +20,17 @@ type Provider struct {
 	// ApiToken used for authentication can be generated here:
 	// https://hpanel.hostinger.com/api
 	ApiToken string `json:"api_token"`
-
 	// BaseURI is the base URI used for API calls.
 	// Default: https://developers.hostinger.com/api/
 	BaseUri *ApiBaseUri `json:"base_uri"`
-
 	// DebugLevel sets the verbosity for logging API requests and responses.
 	DebugLevel provider.OutputLevel `json:"debug_level"`
-
 	// DebugOut defines the output destination for debug logs.
 	// Defaults to standard output (STDOUT).
 	DebugOut io.Writer `json:"-"`
+	// UserAgent identifies this client so it is easily distinguishable
+	// among connected agents in the API panel.
+	UserAgent string `json:"user_agent"`
 
 	client Client
 	pLock  sync.RWMutex
@@ -50,6 +50,10 @@ func (p *Provider) getClient() Client {
 
 		if nil == p.DebugOut {
 			p.DebugOut = os.Stdout
+		}
+
+		if "" == p.UserAgent {
+			p.UserAgent = DefaultUserAgent()
 		}
 
 		p.client = client.NewClient(p)
