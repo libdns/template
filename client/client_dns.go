@@ -33,7 +33,7 @@ func (c *client) SetDNSList(ctx context.Context, domain string, change provider.
 
 	updates, deletes := c.getChangeAction(ctx, change)
 
-	var buf = c.buf.Get().(*buf)
+	var buf = c.buf.Get()
 
 	defer buf.Close()
 

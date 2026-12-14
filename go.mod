@@ -7,4 +7,4 @@ require (
 	github.com/pbergman/libdns-provider v0.1.1
 )
 
-require github.com/pbergman/http-client-utils v0.2.0
+require github.com/pbergman/http-client-utils v0.3.0
