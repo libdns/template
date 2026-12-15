@@ -91,23 +91,23 @@ func (p *Provider) getClient() Client {
 }
 
 func (p *Provider) GetRecords(ctx context.Context, zone string) ([]libdns.Record, error) {
-	return provider.GetRecords(context.WithValue(ctx, client.SetActionCtxKey, client.SetActionGet), &p.lock, p.getClient(), zone)
+	return provider.GetRecords(client.WithSetAction(ctx, client.SetActionGet), &p.lock, p.getClient(), zone)
 }
 
 func (p *Provider) AppendRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
-	return provider.AppendRecords(context.WithValue(ctx, client.SetActionCtxKey, client.SetActionAppend), &p.lock, p.getClient(), zone, recs)
+	return provider.AppendRecords(client.WithSetAction(ctx, client.SetActionAppend), &p.lock, p.getClient(), zone, recs)
 }
 
 func (p *Provider) SetRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
-	return provider.SetRecords(context.WithValue(ctx, client.SetActionCtxKey, client.SetActionSet), &p.lock, p.getClient(), zone, recs)
+	return provider.SetRecords(client.WithSetAction(ctx, client.SetActionSet), &p.lock, p.getClient(), zone, recs)
 }
 
 func (p *Provider) DeleteRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
-	return provider.DeleteRecords(context.WithValue(ctx, client.SetActionCtxKey, client.SetActionDelete), &p.lock, p.getClient(), zone, recs)
+	return provider.DeleteRecords(client.WithSetAction(ctx, client.SetActionDelete), &p.lock, p.getClient(), zone, recs)
 }
 
 func (p *Provider) ListZones(ctx context.Context) ([]libdns.Zone, error) {
-	return provider.ListZones(context.WithValue(ctx, client.SetActionCtxKey, client.SetActionList), &p.lock, p.getClient())
+	return provider.ListZones(client.WithSetAction(ctx, client.SetActionList), &p.lock, p.getClient())
 }
 
 // Interface guards

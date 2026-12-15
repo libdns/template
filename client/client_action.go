@@ -9,26 +9,6 @@ import (
 	"github.com/pbergman/libdns-provider"
 )
 
-type SetAction uint8
-
-const (
-	SetActionAppend SetAction = 1 << iota
-	SetActionGet
-	SetActionSet
-	SetActionDelete
-	SetActionList
-	SetActionCtxKey string = "mode"
-)
-
-func (c *client) getContextAction(ctx context.Context) SetAction {
-
-	if v, o := ctx.Value(SetActionCtxKey).(SetAction); o {
-		return v
-	}
-
-	return SetAction(0)
-}
-
 func (c *client) records(change provider.ChangeList, state provider.ChangeState) iter.Seq[*libdns.RR] {
 	return func(yield func(*libdns.RR) bool) {
 		for record := range change.Iterate(state) {
@@ -50,7 +30,7 @@ func (c *client) getChangeAction(ctx context.Context, change provider.ChangeList
 	var (
 		update  *UpdatePayload
 		deletes *DeletePayload
-		action  = c.getContextAction(ctx)
+		action  = getContextAction(ctx)
 	)
 
 	if change.Has(provider.Create) {
