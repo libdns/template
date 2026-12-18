@@ -1,2 +1,8 @@
-github.com/libdns/libdns v1.0.0 h1:IvYaz07JNz6jUQ4h/fv2R4sVnRnm77J/aOuC9B+TQTA=
-github.com/libdns/libdns v1.0.0/go.mod h1:4Bj9+5CQiNMVGf87wjX4CY3HQJypUHRuLvlsfsZqLWQ=
+github.com/libdns/libdns v1.1.1 h1:wPrHrXILoSHKWJKGd0EiAVmiJbFShguILTg9leS/P/U=
+github.com/libdns/libdns v1.1.1/go.mod h1:4Bj9+5CQiNMVGf87wjX4CY3HQJypUHRuLvlsfsZqLWQ=
+github.com/pbergman/http-client-utils v0.3.0 h1:8HSH5eoO70yp6+2XQhjTSNOa60rAXKhgswN399BSlgQ=
+github.com/pbergman/http-client-utils v0.3.0/go.mod h1:AoD1P5jartI+iMOT7FBUs1/T2f4Kie4UZ8No1ZOkaMM=
+github.com/pbergman/libdns-provider v0.1.1 h1:3IbFW6bAtsuYhr6oh4z/L+R9gQJaUGu9Iu9Z9/W71Gk=
+github.com/pbergman/libdns-provider v0.1.1/go.mod h1:F9ZAcAEkPePRR9YD6ijCqgpC8W7XNKRD8TDSm8yFnsE=
+github.com/pbergman/libdns-provider v0.1.2 h1:haZ60zrbdg22dFYshu8OzOT1ZLGtCffG3lktDGB5Svs=
+github.com/pbergman/libdns-provider v0.1.2/go.mod h1:F9ZAcAEkPePRR9YD6ijCqgpC8W7XNKRD8TDSm8yFnsE=

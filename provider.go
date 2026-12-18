@@ -1,58 +1,121 @@
-// Package libdnstemplate implements a DNS record management client compatible
-// with the libdns interfaces for <PROVIDER NAME>. TODO: This package is a
-// template only. Customize all godocs for actual implementation.
-package libdnstemplate
+package hostinger
 
 import (
 	"context"
-	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"sync"
 
+	"github.com/libdns/hostinger/client"
 	"github.com/libdns/libdns"
+	"github.com/pbergman/http-client-utils"
+	"github.com/pbergman/libdns-provider"
 )
 
-// TODO: Providers must not require additional provisioning steps by the callers; it
-// should work simply by populating a struct and calling methods on it. If your DNS
-// service requires long-lived state or some extra provisioning step, do it implicitly
-// when methods are called; sync.Once can help with this, and/or you can use a
-// sync.(RW)Mutex in your Provider struct to synchronize implicit provisioning.
+type Client interface {
+	provider.Client
+	provider.ZoneAwareClient
+}
 
-// Provider facilitates DNS record manipulation with <TODO: PROVIDER NAME>.
 type Provider struct {
-	// TODO: Put config fields here (with snake_case json struct tags on exported fields), for example:
-	APIToken string `json:"api_token,omitempty"`
+	// ApiToken used for authentication can be generated here:
+	// https://hpanel.hostinger.com/api
+	ApiToken string `json:"api_token"`
 
-	// Exported config fields should be JSON-serializable or omitted (`json:"-"`)
+	// BaseURI is the base URI used for API calls.
+	// Default: https://developers.hostinger.com/api/
+	BaseUri *ApiBaseUri `json:"base_uri"`
+
+	// DebugLevel sets the verbosity for logging API requests and responses.
+	DebugLevel clientutils.OutputLevel `json:"debug_level"`
+
+	// DebugOut defines the output destination for debug logs.
+	// Defaults to standard output (STDOUT).
+	DebugOut io.Writer `json:"-"`
+
+	// UserAgent identifies this client so it is easily distinguishable
+	// among connected agents in the API panel.
+	UserAgent string `json:"user_agent"`
+
+	// MaxAttempts sets the maximum number of attempts, including the initial
+	// request, before the client fails. Defaults to 4.
+	// See HTTPRetryCodes for retryable status codes.
+	MaxAttempts int `json:"max_attempts"`
+
+	// RetryCodes specifies the HTTP status codes that trigger a retry.
+	// Defaults to 429, 500, and 502.
+	// See: https://docs.hostinger.com/api-reference/errors#retrying
+	RetryCodes []int `json:"retry_codes"`
+
+	client Client
+	lock   sync.RWMutex
+	once   sync.Once
 }
 
-// GetRecords lists all the records in the zone.
+func (p *Provider) init() {
+
+	if nil == p.BaseUri {
+		p.BaseUri = DefaultApiBaseUri()
+	}
+
+	if nil == p.DebugOut {
+		p.DebugOut = os.Stdout
+	}
+
+	if 0 == p.MaxAttempts {
+		p.MaxAttempts = 4
+	}
+
+	if nil == p.RetryCodes {
+		p.RetryCodes = []int{
+			http.StatusTooManyRequests,
+			http.StatusInternalServerError,
+			http.StatusBadGateway,
+		}
+	}
+
+	if "" == p.UserAgent {
+		p.UserAgent = clientutils.DefaultUserAgent[Provider]()
+	}
+}
+
+func (p *Provider) getClient() Client {
+
+	p.once.Do(func() {
+		p.init()
+		p.client = client.NewClient(p)
+	})
+
+	return p.client
+}
+
 func (p *Provider) GetRecords(ctx context.Context, zone string) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+	return provider.GetRecords(client.WithSetAction(ctx, client.SetActionGet), &p.lock, p.getClient(), zone)
 }
 
-// AppendRecords adds records to the zone. It returns the records that were added.
-func (p *Provider) AppendRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+func (p *Provider) AppendRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
+	return provider.AppendRecords(client.WithSetAction(ctx, client.SetActionAppend), &p.lock, p.getClient(), zone, recs)
 }
 
-// SetRecords sets the records in the zone, either by updating existing records or creating new ones.
-// It returns the updated records.
-func (p *Provider) SetRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+func (p *Provider) SetRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
+	return provider.SetRecords(client.WithSetAction(ctx, client.SetActionSet), &p.lock, p.getClient(), zone, recs)
 }
 
-// DeleteRecords deletes the specified records from the zone. It returns the records that were deleted.
-func (p *Provider) DeleteRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+func (p *Provider) DeleteRecords(ctx context.Context, zone string, recs []libdns.Record) ([]libdns.Record, error) {
+	return provider.DeleteRecords(client.WithSetAction(ctx, client.SetActionDelete), &p.lock, p.getClient(), zone, recs)
+}
+
+func (p *Provider) ListZones(ctx context.Context) ([]libdns.Zone, error) {
+	return provider.ListZones(client.WithSetAction(ctx, client.SetActionList), &p.lock, p.getClient())
 }
 
 // Interface guards
 var (
+	_ client.Config         = (*Provider)(nil)
 	_ libdns.RecordGetter   = (*Provider)(nil)
 	_ libdns.RecordAppender = (*Provider)(nil)
 	_ libdns.RecordSetter   = (*Provider)(nil)
 	_ libdns.RecordDeleter  = (*Provider)(nil)
+	_ libdns.ZoneLister     = (*Provider)(nil)
 )
