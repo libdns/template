@@ -1,2 +1,4 @@
-github.com/libdns/libdns v1.0.0 h1:IvYaz07JNz6jUQ4h/fv2R4sVnRnm77J/aOuC9B+TQTA=
-github.com/libdns/libdns v1.0.0/go.mod h1:4Bj9+5CQiNMVGf87wjX4CY3HQJypUHRuLvlsfsZqLWQ=
+github.com/arabyhost/domain-reseller-go v1.1.0 h1:KNDbOL/5QRlMAV9Y6SkXuQ/lped3KDXtfgxy9NRRdQw=
+github.com/arabyhost/domain-reseller-go v1.1.0/go.mod h1:2AuF2ky+0awM1UvlRoQAuuqbBaKXk6DfGrmWqMyvEEw=
+github.com/libdns/libdns v1.1.1 h1:wPrHrXILoSHKWJKGd0EiAVmiJbFShguILTg9leS/P/U=
+github.com/libdns/libdns v1.1.1/go.mod h1:4Bj9+5CQiNMVGf87wjX4CY3HQJypUHRuLvlsfsZqLWQ=
