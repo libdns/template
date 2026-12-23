@@ -1,5 +1,8 @@
-module github.com/libdns/template
+module github.com/libdns/arabyhost
 
-go 1.18
+go 1.21
 
-require github.com/libdns/libdns v1.0.0
+require (
+	github.com/arabyhost/domain-reseller-go v1.1.0
+	github.com/libdns/libdns v1.1.1
+)
