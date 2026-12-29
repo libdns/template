@@ -1,0 +1,35 @@
+name: libdns - Openprovider live integration test
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openprovider-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test DNS record lifecycle
+        env:
+          OPENPROVIDER_USERNAME: ${{ secrets.OPENPROVIDER_USERNAME }}
+          OPENPROVIDER_PASSWORD: ${{ secrets.OPENPROVIDER_PASSWORD }}
+          OPENPROVIDER_TEST_ZONE: ${{ vars.OPENPROVIDER_TEST_ZONE }}
+          OPENPROVIDER_IP: ${{ vars.OPENPROVIDER_IP }}
+          OPENPROVIDER_API_URL: ${{ vars.OPENPROVIDER_API_URL }}
+        run: |
+          : "${OPENPROVIDER_USERNAME:?Missing OPENPROVIDER_USERNAME secret}"
+          : "${OPENPROVIDER_PASSWORD:?Missing OPENPROVIDER_PASSWORD secret}"
+          : "${OPENPROVIDER_TEST_ZONE:?Missing OPENPROVIDER_TEST_ZONE variable}"
+          go test -count=1 -timeout=4m -run '^TestProviderLive$' .

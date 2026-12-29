@@ -1,58 +1,184 @@
-// Package libdnstemplate implements a DNS record management client compatible
-// with the libdns interfaces for <PROVIDER NAME>. TODO: This package is a
-// template only. Customize all godocs for actual implementation.
-package libdnstemplate
+// Package openprovider implements the libdns interfaces for Openprovider DNS.
+package openprovider
 
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/libdns/libdns"
+	"github.com/libdns/openprovider/client"
+	"github.com/libdns/openprovider/internal/gate"
 )
 
-// TODO: Providers must not require additional provisioning steps by the callers; it
-// should work simply by populating a struct and calling methods on it. If your DNS
-// service requires long-lived state or some extra provisioning step, do it implicitly
-// when methods are called; sync.Once can help with this, and/or you can use a
-// sync.(RW)Mutex in your Provider struct to synchronize implicit provisioning.
-
-// Provider facilitates DNS record manipulation with <TODO: PROVIDER NAME>.
+// Provider facilitates DNS record manipulation with Openprovider.
 type Provider struct {
-	// TODO: Put config fields here (with snake_case json struct tags on exported fields), for example:
-	APIToken string `json:"api_token,omitempty"`
+	// Username is the Openprovider account username used for login.
+	Username string `json:"username,omitempty"`
 
-	// Exported config fields should be JSON-serializable or omitted (`json:"-"`)
+	// Password is the Openprovider account password used for login.
+	Password string `json:"password,omitempty"`
+
+	// IP is the source IP sent to Openprovider during login. The default is 0.0.0.0.
+	IP string `json:"ip,omitempty"`
+
+	// APIURL optionally overrides the Openprovider API endpoint.
+	APIURL string `json:"api_url,omitempty"`
+
+	// UserAgent defaults to "libdns_openprovider".
+	UserAgent string `json:"user_agent,omitempty"`
+	// MaxAttempts limits read and login attempts to 1-10. Zero defaults to three.
+	MaxAttempts int `json:"max_attempts,omitempty"`
+	// TimeoutSeconds overrides the per-attempt HTTP timeout in seconds.
+	TimeoutSeconds int `json:"timeout_seconds,omitempty"`
+	clientOnce     sync.Once
+	apiClient      dnsClient
+	gate           gate.Gate
 }
 
-// GetRecords lists all the records in the zone.
+// GetRecords lists all records in zone. Record names are returned relative to
+// zone, as required by libdns.
 func (p *Provider) GetRecords(ctx context.Context, zone string) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+	if err := p.gate.Acquire(ctx); err != nil {
+		return nil, err
+	}
+
+	defer p.gate.Release()
+
+	z, err := p.client().GetZone(ctx, zone)
+	if err != nil {
+		return nil, fmt.Errorf("get records for zone %q: %w", zone, err)
+	}
+
+	return fromAPIRecords(z.Name, z.Records)
 }
 
-// AppendRecords adds records to the zone. It returns the records that were added.
+// ListZones returns all DNS zones available to the Openprovider account.
+func (p *Provider) ListZones(ctx context.Context) ([]libdns.Zone, error) {
+	if err := p.gate.Acquire(ctx); err != nil {
+		return nil, err
+	}
+
+	defer p.gate.Release()
+
+	zones, err := p.client().ListZones(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list zones: %w", err)
+	}
+
+	result := make([]libdns.Zone, 0, len(zones))
+	for _, zone := range zones {
+		result = append(result, libdns.Zone{Name: zone.Name})
+	}
+
+	return result, nil
+}
+
+// AppendRecords adds records to zone without changing existing records.
 func (p *Provider) AppendRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+	if err := p.gate.Acquire(ctx); err != nil {
+		return nil, err
+	}
+
+	defer p.gate.Release()
+
+	apiRecords, err := toAPIRecords(zone, records)
+	if err != nil {
+		return nil, fmt.Errorf("prepare records for zone %q: %w", zone, err)
+	}
+
+	if len(apiRecords) == 0 {
+		return []libdns.Record{}, nil
+	}
+
+	result, err := fromAPIRecords(zone, apiRecords)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := p.client().UpdateRecords(ctx, zone, client.RecordUpdates{Add: apiRecords}); err != nil {
+		return nil, fmt.Errorf("append records to zone %q: %w", zone, err)
+	}
+
+	return result, nil
 }
 
-// SetRecords sets the records in the zone, either by updating existing records or creating new ones.
-// It returns the updated records.
+// SetRecords replaces the RRsets identified by records, leaving other RRsets
+// untouched.
 func (p *Provider) SetRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+	if err := p.gate.Acquire(ctx); err != nil {
+		return nil, err
+	}
+
+	defer p.gate.Release()
+
+	current, err := p.client().GetZone(ctx, zone)
+	if err != nil {
+		return nil, fmt.Errorf("read records for zone %q: %w", zone, err)
+	}
+
+	requested, err := toAPIRecords(zone, records)
+	if err != nil {
+		return nil, fmt.Errorf("prepare records for zone %q: %w", zone, err)
+	}
+
+	changes := reconcile(current.Records, requested)
+	result, err := fromAPIRecords(zone, requested)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := p.client().UpdateRecords(ctx, zone, changes); err != nil {
+		return nil, fmt.Errorf("set records in zone %q: %w", zone, err)
+	}
+
+	return result, nil
 }
 
-// DeleteRecords deletes the specified records from the zone. It returns the records that were deleted.
+// DeleteRecords deletes records matching libdns's wildcard field semantics.
 func (p *Provider) DeleteRecords(ctx context.Context, zone string, records []libdns.Record) ([]libdns.Record, error) {
-	// Make sure to return RR-type-specific structs, not libdns.RR structs.
-	return nil, fmt.Errorf("TODO: not implemented")
+	if err := p.gate.Acquire(ctx); err != nil {
+		return nil, err
+	}
+
+	defer p.gate.Release()
+
+	current, err := p.client().GetZone(ctx, zone)
+	if err != nil {
+		return nil, fmt.Errorf("read records for zone %q: %w", zone, err)
+	}
+
+	wanted, err := deleteFilters(zone, records)
+	if err != nil {
+		return nil, err
+	}
+
+	var remove []client.APIRecord
+	for _, old := range current.Records {
+		for _, want := range wanted {
+			if matchesDelete(old, want) {
+				remove = append(remove, old)
+				break
+			}
+		}
+	}
+
+	result, err := fromAPIRecords(zone, remove)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := p.client().UpdateRecords(ctx, zone, client.RecordUpdates{Remove: remove}); err != nil {
+		return nil, fmt.Errorf("delete records from zone %q: %w", zone, err)
+	}
+
+	return result, nil
 }
 
-// Interface guards
 var (
 	_ libdns.RecordGetter   = (*Provider)(nil)
 	_ libdns.RecordAppender = (*Provider)(nil)
 	_ libdns.RecordSetter   = (*Provider)(nil)
 	_ libdns.RecordDeleter  = (*Provider)(nil)
+	_ libdns.ZoneLister     = (*Provider)(nil)
 )
