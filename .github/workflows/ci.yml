@@ -1,0 +1,38 @@
+name: libdns - Openprovider CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify Go modules
+        run: |
+          go mod tidy -diff
+          go mod verify
+      - name: Check formatting
+        run: |
+          files=$(gofmt -l .)
+          if [[ -n "$files" ]]; then
+            echo "Run gofmt on these files"
+            echo "$files"
+            exit 1
+          fi
+      - name: Vet packages and examples
+        run: go vet ./... ./_examples/acme-txt ./_examples/records
+      - name: Offline tests
+        run: go test -count=1 -skip '^TestProviderLive$' ./...
+      - name: Race detector
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race -count=1 -skip '^TestProviderLive$' ./...
